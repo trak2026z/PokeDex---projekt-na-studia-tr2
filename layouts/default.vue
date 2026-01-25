@@ -57,9 +57,90 @@
         </nav>
 
         <div class="p-4 border-t border-gray-200 dark:border-dark-border">
+          <!-- Stan ładowania -->
+          <div v-if="auth.isLoading && !auth.isInitialized" class="space-y-3">
+            <div class="animate-pulse space-y-4">
+              <div class="h-12 bg-gray-200 dark:bg-gray-700 rounded-lg"></div>
+              <div class="grid grid-cols-2 gap-2">
+                <div class="h-16 bg-gray-200 dark:bg-gray-700 rounded"></div>
+                <div class="h-16 bg-gray-200 dark:bg-gray-700 rounded"></div>
+              </div>
+              <div class="h-12 bg-gray-200 dark:bg-gray-700 rounded-lg"></div>
+            </div>
+          </div>
+
+          <!-- Stan zalogowany - pokazuj tylko po inicjalizacji i jeśli użytkownik jest zalogowany -->
+          <div v-else-if="auth.isInitialized && auth.isAuthenticated" class="space-y-3">
+            <div class="flex items-center gap-3 p-3 bg-primary-50 dark:bg-dark-border rounded-lg">
+              <div class="w-10 h-10 bg-primary-500 dark:bg-yellow-500 rounded-full flex items-center justify-center">
+                <span class="font-bold text-white dark:text-black">
+                  {{ auth.user?.login?.charAt(0).toUpperCase() }}
+                </span>
+              </div>
+              <div class="flex-1">
+                <p class="font-semibold text-gray-800 dark:text-white">{{ auth.user?.login }}</p>
+                <p class="text-xs text-gray-500 dark:text-gray-400">{{ auth.user?.email }}</p>
+              </div>
+            </div>
+            
+            <div class="grid grid-cols-2 gap-2">
+              <div class="text-center p-2 bg-gray-50 dark:bg-gray-800 rounded">
+                <p class="text-lg font-bold text-primary-600 dark:text-yellow-400">
+                  {{ auth.user?.favourites?.length || 0 }}
+                </p>
+                <p class="text-xs text-gray-600 dark:text-gray-400">Ulubione</p>
+              </div>
+              <div class="text-center p-2 bg-gray-50 dark:bg-gray-800 rounded">
+                <p class="text-lg font-bold text-primary-600 dark:text-yellow-400">
+                  {{ auth.user?.teams?.length || 0 }}
+                </p>
+                <p class="text-xs text-gray-600 dark:text-gray-400">Zespoły</p>
+              </div>
+            </div>
+            
+            <button
+              @click="handleLogout"
+              :disabled="isLoggingOut"
+              class="w-full flex items-center justify-center gap-2 px-4 py-3 rounded-lg bg-red-500 hover:bg-red-600 transition-colors text-white disabled:opacity-50"
+            >
+              <svg v-if="!isLoggingOut" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"></path>
+              </svg>
+              <svg v-else class="w-5 h-5 animate-spin" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path>
+              </svg>
+              <span class="font-medium">
+                {{ isLoggingOut ? 'Wylogowywanie...' : 'Wyloguj się' }}
+              </span>
+            </button>
+          </div>
+          
+          <!-- Stan niezalogowany - pokazuj tylko po inicjalizacji -->
+          <div v-else-if="auth.isInitialized && !auth.isAuthenticated" class="space-y-3">
+            <NuxtLink
+              to="/login"
+              class="w-full flex items-center justify-center gap-2 px-4 py-3 rounded-lg bg-primary-600 hover:bg-primary-700 transition-colors text-white"
+            >
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 16l-4-4m0 0l4-4m-4 4h14m-5 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h7a3 3 0 013 3v1"></path>
+              </svg>
+              <span class="font-medium">Zaloguj się</span>
+            </NuxtLink>
+            
+            <NuxtLink
+              to="/register"
+              class="w-full flex items-center justify-center gap-2 px-4 py-3 rounded-lg bg-green-600 hover:bg-green-700 transition-colors text-white"
+            >
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z"></path>
+              </svg>
+              <span class="font-medium">Zarejestruj się</span>
+            </NuxtLink>
+          </div>
+          
           <button
             @click="toggleDarkMode"
-            class="w-full flex items-center justify-center gap-2 px-4 py-3 rounded-lg bg-gray-100 dark:bg-dark-border hover:bg-gray-200 dark:hover:bg-gray-800 transition-colors text-gray-700 dark:text-gray-300"
+            class="w-full mt-3 flex items-center justify-center gap-2 px-4 py-3 rounded-lg bg-gray-100 dark:bg-dark-border hover:bg-gray-200 dark:hover:bg-gray-800 transition-colors text-gray-700 dark:text-gray-300"
           >
             <svg v-if="!isDark" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"></path>
@@ -80,7 +161,28 @@
 </template>
 
 <script setup lang="ts">
-const route = useRoute();
-const { isDark, toggleDarkMode } = useDarkMode();
-const { team } = usePokemonTeam();
+const route = useRoute()
+const { isDark, toggleDarkMode } = useDarkMode()
+const { team } = usePokemonTeam()
+const auth = useAuth()
+
+const isLoggingOut = ref(false)
+
+onMounted(async () => {
+  await auth.checkAuth()
+})
+
+// Funkcja do bezpiecznego wylogowania
+const handleLogout = async () => {
+  isLoggingOut.value = true
+  try {
+    await auth.logout()
+  } catch (error) {
+    console.error('Logout failed:', error)
+    // Nawet jeśli błąd, przekieruj na stronę główną
+    // window.location.href = '/'
+  } finally {
+    isLoggingOut.value = false
+  }
+}
 </script>

@@ -1,47 +1,38 @@
 generator client {
   provider = "prisma-client-js"
+  output   = "./generated/client"  // Dodaj tę linię!
 }
 
 datasource db {
   provider = "postgresql"
+  url      = env("DATABASE_URL")
 }
 
 model User {
-  id         Int         @id @default(autoincrement())
-  login      String      @unique
-  email      String      @unique
-  password   String      // W praktyce: hash hasła!
-  createdAt  DateTime    @default(now())
-  updatedAt  DateTime    @updatedAt
+  id        Int      @id @default(autoincrement())
+  login     String   @unique
+  email     String   @unique
+  password  String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
   
-  // Relacje
-  favourites Favourite[]  // Ulubione pokemony użytkownika
-  teams      Team[]       // Zespoły użytkownika
-  
-  @@map("users")
+  favourites Favourite[]
+  teams      Team[]
 }
 
 model Favourite {
   id        Int      @id @default(autoincrement())
-  userId    Int      // Klucz obcy do User
-  pokemonId Int      // ID pokemona z PokeAPI
-  
-  // Relacje
+  userId    Int
+  pokemonId Int
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   
-  // Unikalna kombinacja user + pokemon
   @@unique([userId, pokemonId])
-  @@map("favourites")
 }
 
 model Team {
-  id        Int      @id @default(autoincrement())
-  name      String?  // Opcjonalna nazwa zespołu
-  userId    Int      // Klucz obcy do User
-  pokemons  Int[]    // Tablica ID pokemonów
-  
-  // Relacje
-  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  
-  @@map("teams")
+  id       Int      @id @default(autoincrement())
+  name     String?
+  pokemons Int[]
+  userId   Int
+  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 }
