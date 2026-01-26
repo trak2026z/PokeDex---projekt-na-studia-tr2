@@ -70,29 +70,29 @@
           </div>
 
           <!-- Stan zalogowany - pokazuj tylko po inicjalizacji i jeśli użytkownik jest zalogowany -->
-          <div v-else-if="auth.isInitialized && auth.isAuthenticated" class="space-y-3">
+          <div v-else-if="auth.isInitialized && user" class="space-y-3">
             <div class="flex items-center gap-3 p-3 bg-primary-50 dark:bg-dark-border rounded-lg">
               <div class="w-10 h-10 bg-primary-500 dark:bg-yellow-500 rounded-full flex items-center justify-center">
                 <span class="font-bold text-white dark:text-black">
-                  {{ auth.user?.login?.charAt(0).toUpperCase() }}
+                  {{ user.login?.charAt(0).toUpperCase() }}
                 </span>
               </div>
               <div class="flex-1">
-                <p class="font-semibold text-gray-800 dark:text-white">{{ auth.user?.login }}</p>
-                <p class="text-xs text-gray-500 dark:text-gray-400">{{ auth.user?.email }}</p>
+                <p class="font-semibold text-gray-800 dark:text-white">{{ user.login }}</p>
+                <p class="text-xs text-gray-500 dark:text-gray-400">{{ user.email }}</p>
               </div>
             </div>
             
             <div class="grid grid-cols-2 gap-2">
               <div class="text-center p-2 bg-gray-50 dark:bg-gray-800 rounded">
                 <p class="text-lg font-bold text-primary-600 dark:text-yellow-400">
-                  {{ auth.user?.favourites?.length || 0 }}
+                  {{ user.favourites?.length || 0 }}
                 </p>
                 <p class="text-xs text-gray-600 dark:text-gray-400">Ulubione</p>
               </div>
               <div class="text-center p-2 bg-gray-50 dark:bg-gray-800 rounded">
                 <p class="text-lg font-bold text-primary-600 dark:text-yellow-400">
-                  {{ auth.user?.teams?.length || 0 }}
+                  {{ user.teams?.length || 0 }}
                 </p>
                 <p class="text-xs text-gray-600 dark:text-gray-400">Zespoły</p>
               </div>
@@ -116,7 +116,7 @@
           </div>
           
           <!-- Stan niezalogowany - pokazuj tylko po inicjalizacji -->
-          <div v-else-if="auth.isInitialized && !auth.isAuthenticated" class="space-y-3">
+          <div v-else class="space-y-3">
             <NuxtLink
               to="/login"
               class="w-full flex items-center justify-center gap-2 px-4 py-3 rounded-lg bg-primary-600 hover:bg-primary-700 transition-colors text-white"
@@ -165,6 +165,8 @@ const route = useRoute()
 const { isDark, toggleDarkMode } = useDarkMode()
 const { team } = usePokemonTeam()
 const auth = useAuth()
+
+const user = computed(() => auth.user.value)
 
 const isLoggingOut = ref(false)
 

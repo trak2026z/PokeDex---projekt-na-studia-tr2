@@ -1,43 +1,58 @@
-import { findUserById } from '../../utils/db'
+import { prisma } from '../../utils/prisma'
+
 
 export default defineEventHandler(async (event) => {
-  const user = event.context.user
-  
-  if (!user) {
-    return {
-      success: false,
-      message: 'Nie jesteś zalogowany',
-      user: null
-    }
-  }
-  
   try {
-    const userData = findUserById(user.id)
+    const userId = getCookie(event, 'user_id')
     
-    if (!userData) {
-      // Użytkownik nie istnieje w bazie
-      deleteCookie(event, 'auth_token')
-      
+    if (!userId) {
       return {
         success: false,
-        message: 'Użytkownik nie istnieje',
-        user: null
+        message: 'Not authenticated'
       }
     }
     
-    // Nie zwracaj hasła
-    const { password, ...userWithoutPassword } = userData
+    const user = await prisma.user.findUnique({
+      where: { id: parseInt(userId) },
+      select: {
+        id: true,
+        login: true,
+        email: true,
+        createdAt: true,
+        updatedAt: true,
+        favourites: {
+          select: {
+            pokemonId: true
+          }
+        },
+        teams: {
+          select: {
+            id: true,
+            name: true,
+            pokemons: true
+          }
+        }
+      }
+    })
+    
+    if (!user) {
+      deleteCookie(event, 'user_id')
+      return {
+        success: false,
+        message: 'User not found'
+      }
+    }
     
     return {
       success: true,
-      user: userWithoutPassword
+      user
     }
-  } catch (error) {
-    console.error('Błąd pobierania danych użytkownika:', error)
+    
+  } catch (error: any) {
+    console.error('Auth check error:', error)
     return {
       success: false,
-      message: 'Błąd serwera',
-      user: null
+      message: error.message || 'Internal server error'
     }
   }
 })

@@ -1,33 +1,25 @@
+import { prisma } from '../../utils/prisma'
 import bcrypt from 'bcryptjs'
-import prisma from '~/server/utils/prisma'
+
 
 export default defineEventHandler(async (event) => {
   try {
     const body = await readBody(event)
     
-    console.log('Register request for:', body.login)
-    
     // Walidacja
-    if (!body.login || !body.email || !body.password) {
+    const { login, email, password } = body
+    
+    if (!login || !email || !password) {
       throw createError({
         statusCode: 400,
-        message: 'Wszystkie pola są wymagane'
+        statusMessage: 'Missing required fields'
       })
     }
     
-    if (body.password.length < 6) {
+    if (password.length < 6) {
       throw createError({
         statusCode: 400,
-        message: 'Hasło musi mieć minimum 6 znaków'
-      })
-    }
-    
-    // Walidacja emaila
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
-    if (!emailRegex.test(body.email)) {
-      throw createError({
-        statusCode: 400,
-        message: 'Nieprawidłowy format email'
+        statusMessage: 'Password must be at least 6 characters'
       })
     }
     
@@ -35,8 +27,8 @@ export default defineEventHandler(async (event) => {
     const existingUser = await prisma.user.findFirst({
       where: {
         OR: [
-          { login: body.login },
-          { email: body.email }
+          { login },
+          { email }
         ]
       }
     })
@@ -44,51 +36,47 @@ export default defineEventHandler(async (event) => {
     if (existingUser) {
       throw createError({
         statusCode: 400,
-        message: 'Użytkownik o takim loginie lub emailu już istnieje'
+        statusMessage: 'User with this login or email already exists'
       })
     }
     
-    // Hashuj hasło
-    const hashedPassword = await bcrypt.hash(body.password, 10)
+    // Hash hasła
+    const hashedPassword = await bcrypt.hash(password, 10)
     
     // Utwórz użytkownika
     const user = await prisma.user.create({
       data: {
-        login: body.login,
-        email: body.email,
+        login,
+        email,
         password: hashedPassword
+      },
+      select: {
+        id: true,
+        login: true,
+        email: true,
+        createdAt: true,
+        updatedAt: true
       }
+    })
+    
+    // Ustaw sesję/token
+    // Dla prostoty - w rzeczywistej aplikacji użyj JWT lub session
+    setCookie(event, 'user_id', user.id.toString(), {
+      httpOnly: true,
+      maxAge: 60 * 60 * 24 * 7 // 7 dni
     })
     
     return {
       success: true,
-      message: 'Konto utworzone pomyślnie!',
-      user: {
-        id: user.id,
-        login: user.login,
-        email: user.email,
-        createdAt: user.createdAt,
-        updatedAt: user.updatedAt
-      }
+      user
     }
     
   } catch (error: any) {
     console.error('Registration error:', error)
     
-    // Obsługa specyficznych błędów PostgreSQL/Prisma
-    let errorMessage = 'Rejestracja nie powiodła się'
-    
-    if (error.code === 'P2002') {
-      errorMessage = 'Użytkownik o takim loginie lub emailu już istnieje'
-    } else if (error.code === 'P1001') {
-      errorMessage = 'Nie można połączyć się z bazą danych. Sprawdź połączenie z PostgreSQL.'
-    } else if (error.message?.includes('connect')) {
-      errorMessage = 'Błąd połączenia z bazą danych. Upewnij się że PostgreSQL jest uruchomiony.'
-    }
-    
-    throw createError({
-      statusCode: 400,
-      message: errorMessage
+    return createError({
+      statusCode: error.statusCode || 500,
+      statusMessage: error.message || 'Internal server error'
     })
   }
 })

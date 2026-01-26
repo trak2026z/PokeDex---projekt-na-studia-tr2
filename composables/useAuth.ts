@@ -10,7 +10,7 @@ interface User {
 
 export const useAuth = () => {
   const user = useState<User | null>('user', () => null)
-  const isAuthenticated = computed(() => !!user.value)
+  const isAuthenticated = computed(() => null !== user.value)
   const isLoading = useState('auth-loading', () => true)
   const isInitialized = useState('auth-initialized', () => false)
   
@@ -40,11 +40,11 @@ export const useAuth = () => {
   }
   
   // Logowanie
-  const login = async (login: string, password: string) => {
+  const login = async (loginInput: string, password: string) => { // Zmień nazwę parametru
     try {
       const data = await $fetch('/api/auth/login', {
         method: 'POST',
-        body: { login, password }
+        body: { login: loginInput, password } // Użyj loginInput
       })
       
       if (data?.success) {
@@ -66,16 +66,16 @@ export const useAuth = () => {
   }
   
   // Rejestracja
-  const register = async (login: string, email: string, password: string) => {
+  const register = async (loginInput: string, email: string, password: string) => { // Zmień nazwę
     try {
       const data = await $fetch('/api/auth/register', {
         method: 'POST',
-        body: { login, email, password }
+        body: { login: loginInput, email, password } // Użyj loginInput
       })
       
       if (data?.success) {
         // Automatyczne logowanie po rejestracji
-        const loginResult = await login(login, password)
+        const loginResult = await login(loginInput, password) // Użyj loginInput
         return loginResult
       } else {
         return { 

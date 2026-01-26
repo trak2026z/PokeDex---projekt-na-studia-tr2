@@ -1,9 +1,8 @@
 export default defineEventHandler(async (event) => {
-  // Usuń cookie
-  deleteCookie(event, 'auth_token')
+  deleteCookie(event, 'user_id')
   
   return {
     success: true,
-    message: 'Wylogowano pomyślnie'
+    message: 'Logged out successfully'
   }
 })

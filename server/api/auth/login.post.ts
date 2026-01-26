@@ -1,55 +1,67 @@
-import { verifyPassword, generateToken } from '../../utils/auth'
-import { findUserByLoginOrEmail } from '../../utils/db'
+import { prisma } from '../../utils/prisma'
+import bcrypt from 'bcryptjs'
+
 
 export default defineEventHandler(async (event) => {
   try {
     const body = await readBody(event)
     
-    if (!body.login || !body.password) {
-      throw new Error('Brak danych logowania')
+    const { login, password } = body
+    
+    if (!login || !password) {
+      throw createError({
+        statusCode: 400,
+        statusMessage: 'Missing login or password'
+      })
     }
     
     // Znajdź użytkownika
-    const user = findUserByLoginOrEmail(body.login)
+    const user = await prisma.user.findFirst({
+      where: {
+        OR: [
+          { login },
+          { email: login }
+        ]
+      }
+    })
     
     if (!user) {
-      throw new Error('Nieprawidłowy login lub hasło')
+      throw createError({
+        statusCode: 401,
+        statusMessage: 'Invalid credentials'
+      })
     }
     
     // Sprawdź hasło
-    const passwordValid = await verifyPassword(body.password, user.password)
+    const validPassword = await bcrypt.compare(password, user.password)
     
-    if (!passwordValid) {
-      throw new Error('Nieprawidłowy login lub hasło')
+    if (!validPassword) {
+      throw createError({
+        statusCode: 401,
+        statusMessage: 'Invalid credentials'
+      })
     }
     
-    // Generuj token
-    const token = generateToken(user.id, user.login)
-    
-    // Ustaw cookie
-    setCookie(event, 'auth_token', token, {
+    // Ustaw sesję
+    setCookie(event, 'user_id', user.id.toString(), {
       httpOnly: true,
-      maxAge: 60 * 60 * 24 * 7,
-      sameSite: 'strict',
-      secure: process.env.NODE_ENV === 'production',
-      path: '/'
+      maxAge: 60 * 60 * 24 * 7
     })
     
-    // Nie zwracaj hasła
-    const { password, ...userWithoutPassword } = user
+    // Zwróć użytkownika (bez hasła)
+    const { password: _, ...userWithoutPassword } = user
     
     return {
       success: true,
-      message: 'Zalogowano pomyślnie',
       user: userWithoutPassword
     }
     
   } catch (error: any) {
-    console.error('Błąd logowania:', error)
+    console.error('Login error:', error)
     
     return createError({
-      statusCode: 401,
-      statusMessage: error.message || 'Logowanie nie powiodło się'
+      statusCode: error.statusCode || 500,
+      statusMessage: error.message || 'Internal server error'
     })
   }
 })
