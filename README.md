@@ -22,7 +22,6 @@ Projekt został zrealizowany w architekturze klient-serwer przy użyciu następu
 * **Framework:** Nuxt 3 (Vue.js 3 + Composition API)
 * **Język:** TypeScript
 * **Framework CSS:** TailwindCSS 
-* **Zarządzanie stanem:** Pinia
 * **Komunikacja API:** `fetch`
 
 **Backend:**
