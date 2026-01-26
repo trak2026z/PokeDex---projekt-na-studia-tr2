@@ -73,19 +73,49 @@
       <div
         v-for="pokemon in pokemonList"
         :key="pokemon.id"
-        @click="openPokemonModal(pokemon.id)"
-        class="bg-white dark:bg-dark-card rounded-xl p-4 shadow-lg hover:shadow-2xl transform hover:-translate-y-2 transition-all cursor-pointer group"
+        class="bg-white dark:bg-dark-card rounded-xl p-4 shadow-lg hover:shadow-2xl transform hover:-translate-y-2 transition-all cursor-pointer group relative"
       >
-        <div class="bg-gradient-to-br from-blue-100 to-blue-200 dark:from-dark-border dark:to-gray-800 rounded-lg p-4 mb-4">
-          <img
-            :src="`https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/${pokemon.id}.png`"
-            :alt="pokemon.name"
-            class="w-full h-auto group-hover:scale-110 transition-transform"
-          />
-        </div>
-        <p class="text-sm text-gray-500 dark:text-gray-400 mb-1">#{{ pokemon.id.toString().padStart(3, '0') }}</p>
-        <h3 class="text-lg font-semibold capitalize text-gray-800 dark:text-white">{{ pokemon.name }}</h3>
+        <!-- Przycisk serduszka w prawym górnym rogu -->
+        <!-- ZMIENIONE: użyj auth.user zamiast auth.isAuthenticated -->
+        <button
+          v-if="auth.user"
+          @click.stop="handleFavouriteToggle(pokemon.id)"
+          class="absolute top-3 right-3 z-10 p-2 bg-white/80 dark:bg-dark-card/80 backdrop-blur-sm rounded-full hover:bg-white dark:hover:bg-dark-card transition-colors"
+          :title="favourites.isFavourite(pokemon.id) ? 'Usuń z ulubionych' : 'Dodaj do ulubionych'"
+        >
+          <svg
+            v-if="favourites.isFavourite(pokemon.id)"
+            class="w-6 h-6 text-red-500"
+            fill="currentColor"
+            viewBox="0 0 24 24"
+          >
+            <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
+          </svg>
+          <svg
+            v-else
+            class="w-6 h-6 text-gray-400 hover:text-red-500 transition-colors"
+            fill="none"
+            stroke="currentColor"
+            viewBox="0 0 24 24"
+          >
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"/>
+          </svg>
+        </button>
 
+        <!-- Obraz i informacje o pokemonie -->
+        <div @click="openPokemonModal(pokemon.id)" class="relative">
+          <div class="bg-gradient-to-br from-blue-100 to-blue-200 dark:from-dark-border dark:to-gray-800 rounded-lg p-4 mb-4">
+            <img
+              :src="pokemonImage(pokemon.id)"
+              :alt="pokemon.name"
+              class="w-full h-auto group-hover:scale-110 transition-transform"
+            />
+          </div>
+          <p class="text-sm text-gray-500 dark:text-gray-400 mb-1">#{{ formatId(pokemon.id) }}</p>
+          <h3 class="text-lg font-semibold capitalize text-gray-800 dark:text-white">{{ pokemon.name }}</h3>
+        </div>
+
+        <!-- Przycisk drużyny -->
         <button
           @click.stop="handleQuickAdd(pokemon.id)"
           class="mt-3 w-full bg-primary-500 hover:bg-primary-600 dark:bg-yellow-500 dark:hover:bg-yellow-600 text-white dark:text-black text-sm font-medium py-2 rounded-lg transition-colors"
@@ -140,8 +170,11 @@ definePageMeta({
   layout: 'default'
 });
 
+// Import composables
 const { getPokemonList, getPokemonById, getPokemonByName, getTypes, getPokemonByType } = usePokemonApi();
-const { isInTeam } = usePokemonTeam();
+const { isInTeam } = useTeamDatabase() 
+const auth = useAuth();
+const favourites = useFavourites();
 
 interface PokemonBasic {
   id: number;
@@ -153,22 +186,21 @@ interface PokemonType {
   name: string;
 }
 
+// State
 const pokemonList = ref<PokemonBasic[]>([]);
-const allPokemon = ref<PokemonBasic[]>([]);
 const pokemonTypes = ref<PokemonType[]>([]);
 const loading = ref(true);
 const currentPage = ref(1);
 const itemsPerPage = 50;
 const totalPokemon = 1010;
 const totalPages = Math.ceil(totalPokemon / itemsPerPage);
-
 const searchQuery = ref('');
 const selectedType = ref<number | null>(null);
-
 const selectedPokemonId = ref<number | null>(null);
 const isModalOpen = ref(false);
 const scrollPosition = ref(0);
 
+// Computed
 const visiblePages = computed(() => {
   const pages = [];
   const start = Math.max(1, currentPage.value - 2);
@@ -180,6 +212,32 @@ const visiblePages = computed(() => {
   return pages;
 });
 
+// Helper functions
+const formatId = (id: number) => id.toString().padStart(3, '0');
+const pokemonImage = (id: number) => `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/${id}.png`;
+
+// Obsługa serduszka
+const handleFavouriteToggle = async (pokemonId: number) => {
+  // Dodaj dodatkowe sprawdzenie dla pewności
+  if (!auth.user.value) {
+    console.log('Użytkownik nie jest zalogowany - nie można dodać do ulubionych');
+    // Możesz dodać przekierowanie do logowania
+    // const router = useRouter();
+    // router.push('/login');
+    return;
+  }
+
+  const result = await favourites.toggleFavourite(pokemonId);
+  
+  if (!result.success && result.message) {
+    // Możesz dodać toast/notification
+    console.log(result.message);
+    // Np. użyj useToast() jeśli masz
+    // useToast().error(result.message);
+  }
+};
+
+// Ładowanie typów pokemonów
 const loadTypes = async () => {
   try {
     const data = await getTypes();
@@ -194,6 +252,7 @@ const loadTypes = async () => {
   }
 };
 
+// Ładowanie pokemonów
 const loadPokemon = async () => {
   loading.value = true;
   const offset = (currentPage.value - 1) * itemsPerPage;
@@ -211,6 +270,7 @@ const loadPokemon = async () => {
   }
 };
 
+// Wyszukiwanie
 const handleSearch = async () => {
   if (!searchQuery.value.trim()) {
     loadPokemon();
@@ -255,12 +315,14 @@ const handleSearch = async () => {
   }
 };
 
+// Czyszczenie wyszukiwania
 const clearSearch = () => {
   searchQuery.value = '';
   selectedType.value = null;
   loadPokemon();
 };
 
+// Wybór typu
 const selectType = async (typeId: number) => {
   selectedType.value = typeId;
   loading.value = true;
@@ -282,6 +344,7 @@ const selectType = async (typeId: number) => {
   }
 };
 
+// Modal
 const openPokemonModal = (id: number) => {
   scrollPosition.value = window.scrollY;
   selectedPokemonId.value = id;
@@ -300,6 +363,7 @@ const handleQuickAdd = async (id: number) => {
   openPokemonModal(id);
 };
 
+// Paginacja
 const nextPage = () => {
   if (currentPage.value < totalPages) {
     currentPage.value++;
@@ -319,6 +383,7 @@ const goToPage = (page: number) => {
   window.scrollTo({ top: 0, behavior: 'smooth' });
 };
 
+// Watchers
 watch(currentPage, () => {
   if (!searchQuery.value && !selectedType.value) {
     loadPokemon();
@@ -331,8 +396,47 @@ watch(searchQuery, (newValue) => {
   }
 });
 
+// Lifecycle
 onMounted(() => {
   loadTypes();
   loadPokemon();
+  
+  // Załaduj ulubione jeśli użytkownik jest zalogowany
+  // Używamy bezpośrednio auth.user.value zamiast auth.isAuthenticated
+  if (auth.user.value) {
+    console.log('User is logged in, loading favourites...');
+    favourites.loadFavourites();
+  } else {
+    console.log('User is not logged in');
+  }
 });
+
+// Obserwuj zmianę stanu autoryzacji
+watch(() => auth.user.value, (user) => {
+  console.log('User state changed:', user);
+  if (user) {
+    console.log('Loading favourites for user:', user.id);
+    favourites.loadFavourites();
+  } else {
+    console.log('Clearing favourites - user logged out');
+    favourites.favourites.value = [];
+  }
+}, { deep: true });
 </script>
+
+<style scoped>
+/* Dodatkowe style jeśli potrzebne */
+button:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+/* Animacja serduszka */
+button svg {
+  transition: all 0.2s ease;
+}
+
+button:hover svg {
+  transform: scale(1.1);
+}
+</style>
