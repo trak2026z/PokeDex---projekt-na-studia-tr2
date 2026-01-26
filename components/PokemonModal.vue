@@ -140,7 +140,7 @@ const emit = defineEmits<{
 }>();
 
 const { getPokemonById } = usePokemonApi();
-const { addToTeam, removeFromTeam, isInTeam } = usePokemonTeam();
+const { addToTeam, removeFromTeam, isInTeam } = useTeamDatabase()
 
 const pokemon = ref<Pokemon | null>(null);
 const loading = ref(false);
@@ -178,7 +178,7 @@ const closeModal = () => {
 
 const handleAddToTeam = () => {
   if (pokemon.value) {
-    const result = addToTeam(pokemon.value);
+    const result = addToTeam(pokemon.value.id);
     message.value = result.message;
     messageClass.value = result.success
       ? 'bg-green-100 dark:bg-green-900 text-green-800 dark:text-green-200'

@@ -7,6 +7,7 @@
         </div>
 
         <nav class="flex-1 p-4">
+          <!-- Pokemony link - bez counta -->
           <NuxtLink
             to="/"
             class="flex items-center gap-3 px-4 py-3 mb-2 rounded-lg transition-all hover:bg-primary-50 dark:hover:bg-dark-border"
@@ -18,6 +19,7 @@
             <span class="font-medium">Pokemony</span>
           </NuxtLink>
 
+          <!-- Twoja Drużyna link z dynamicznym countem -->
           <NuxtLink
             to="/teamview"
             class="flex items-center gap-3 px-4 py-3 mb-2 rounded-lg transition-all hover:bg-primary-50 dark:hover:bg-dark-border"
@@ -27,11 +29,13 @@
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"></path>
             </svg>
             <span class="font-medium">Twoja Drużyna</span>
-            <span v-if="team.length > 0" class="ml-auto bg-primary-500 dark:bg-yellow-500 text-white dark:text-black text-xs px-2 py-1 rounded-full">
-              {{ team.length }}
+            <!-- Dynamiczny count z teamDatabase -->
+            <span v-if="teamDatabase.teamCount > 0" class="ml-auto bg-primary-500 dark:bg-yellow-500 text-white dark:text-black text-xs px-2 py-1 rounded-full">
+              {{ teamDatabase.teamCount }}
             </span>
           </NuxtLink>
 
+          <!-- Lokalizacje - bez counta -->
           <NuxtLink
             to="/locationsview"
             class="flex items-center gap-3 px-4 py-3 mb-2 rounded-lg transition-all hover:bg-primary-50 dark:hover:bg-dark-border"
@@ -44,6 +48,7 @@
             <span class="font-medium">Lokalizacje</span>
           </NuxtLink>
 
+          <!-- Umiejętności - bez counta -->
           <NuxtLink
             to="/abilitiesview"
             class="flex items-center gap-3 px-4 py-3 mb-2 rounded-lg transition-all hover:bg-primary-50 dark:hover:bg-dark-border"
@@ -53,6 +58,23 @@
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path>
             </svg>
             <span class="font-medium">Umiejętności</span>
+          </NuxtLink>
+
+          <!-- Ulubione link z dynamicznym countem -->
+          <NuxtLink 
+            to="/favourites" 
+            class="flex items-center gap-3 px-4 py-3 mb-2 rounded-lg transition-all hover:bg-primary-50 dark:hover:bg-dark-border"
+            :class="route.path === '/favourites' ? 'bg-primary-100 dark:bg-dark-border text-primary-700 dark:text-yellow-400' : 'text-gray-700 dark:text-gray-300'"
+          >
+            <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24">
+              <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
+            </svg>
+            <span class="font-medium">Ulubione</span>
+            <!-- Dynamiczny count z favourites -->
+            <span v-if="favourites.favouritesCount > 0" 
+                  class="ml-auto bg-red-500 text-white dark:text-white text-xs rounded-full px-2 py-1">
+              {{ favourites.favouritesCount }}
+            </span>
           </NuxtLink>
         </nav>
 
@@ -69,7 +91,7 @@
             </div>
           </div>
 
-          <!-- Stan zalogowany - pokazuj tylko po inicjalizacji i jeśli użytkownik jest zalogowany -->
+          <!-- Stan zalogowany -->
           <div v-else-if="auth.isInitialized && user" class="space-y-3">
             <div class="flex items-center gap-3 p-3 bg-primary-50 dark:bg-dark-border rounded-lg">
               <div class="w-10 h-10 bg-primary-500 dark:bg-yellow-500 rounded-full flex items-center justify-center">
@@ -84,15 +106,17 @@
             </div>
             
             <div class="grid grid-cols-2 gap-2">
+              <!-- Dynamiczny count ulubionych -->
               <div class="text-center p-2 bg-gray-50 dark:bg-gray-800 rounded">
                 <p class="text-lg font-bold text-primary-600 dark:text-yellow-400">
-                  {{ user.favourites?.length || 0 }}
+                  {{ favourites.favouritesCount || 0 }}
                 </p>
                 <p class="text-xs text-gray-600 dark:text-gray-400">Ulubione</p>
               </div>
+              <!-- Dynamiczny count drużyny -->
               <div class="text-center p-2 bg-gray-50 dark:bg-gray-800 rounded">
                 <p class="text-lg font-bold text-primary-600 dark:text-yellow-400">
-                  {{ user.teams?.length || 0 }}
+                  {{ teamDatabase.teamCount || 0 }}
                 </p>
                 <p class="text-xs text-gray-600 dark:text-gray-400">Zespoły</p>
               </div>
@@ -115,7 +139,7 @@
             </button>
           </div>
           
-          <!-- Stan niezalogowany - pokazuj tylko po inicjalizacji -->
+          <!-- Stan niezalogowany -->
           <div v-else class="space-y-3">
             <NuxtLink
               to="/login"
@@ -129,7 +153,7 @@
             
             <NuxtLink
               to="/register"
-              class="w-full flex items-center justify-center gap-2 px-4 py-3 rounded-lg bg-green-600 hover:bg-green-700 transition-colors text-white"
+              class="w-full flex items-center justify-center gap-2 px-4 py-3 rounded-lg bg-green-600 hover:bg-green-700 transition-colants text-white"
             >
               <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z"></path>
@@ -163,28 +187,44 @@
 <script setup lang="ts">
 const route = useRoute()
 const { isDark, toggleDarkMode } = useDarkMode()
-const { team } = usePokemonTeam()
 const auth = useAuth()
+const favourites = useFavourites()
+const teamDatabase = useTeamDatabase()
 
 const user = computed(() => auth.user.value)
-
 const isLoggingOut = ref(false)
+
+// Reaktywne wartości
+const favouritesCount = computed(() => {
+  if (!auth.isAuthenticated.value) return 0
+  return favourites.favouritesCount.value || 0
+})
+
+const teamCount = computed(() => {
+  if (!auth.isAuthenticated.value) return 0
+  return teamDatabase.teamCount.value || 0
+})
 
 onMounted(async () => {
   await auth.checkAuth()
 })
 
-// Funkcja do bezpiecznego wylogowania
 const handleLogout = async () => {
   isLoggingOut.value = true
   try {
     await auth.logout()
   } catch (error) {
     console.error('Logout failed:', error)
-    // Nawet jeśli błąd, przekieruj na stronę główną
-    // window.location.href = '/'
   } finally {
     isLoggingOut.value = false
   }
 }
+
+// Watch dla zmian autoryzacji - odśwież dane
+watch(() => auth.isAuthenticated.value, (isAuth) => {
+  if (isAuth) {
+    favourites.loadFavourites()
+    teamDatabase.loadTeam()
+  }
+}, { immediate: true })
 </script>
