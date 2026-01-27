@@ -19,7 +19,7 @@ Projekt został zrealizowany w architekturze klient-serwer przy użyciu następu
 
 **Frontend:**
 
-* **Framework:** Nuxt 3 (Vue.js 3 + Composition API)
+* **Framework:** Nuxt 4 (Vue.js 3 + Composition API)
 * **Język:** TypeScript
 * **Framework CSS:** TailwindCSS 
 * **Komunikacja API:** `fetch`
@@ -27,9 +27,8 @@ Projekt został zrealizowany w architekturze klient-serwer przy użyciu następu
 **Backend:**
 
 * **Środowisko:** Node.js
-* **Framework:** Express.js
+* **Framework:** Nuxt 4
 * **Język:** TypeScript
-* **Autoryzacja:** JSON Web Token (JWT) + Cookies (HttpOnly) + Cookies
 
 **Baza Danych i Integracje:**
 
@@ -127,7 +126,6 @@ Plik `.env`:
 
 ```env
 DATABASE_URL="postgresql://user:pass@localhost:5432/musicmate?schema=public"
-JWT_SECRET="bardzo_tajny_klucz_jwt"
 ```
 
 ## 6. Funkcje
